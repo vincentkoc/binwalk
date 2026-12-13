@@ -42,6 +42,9 @@ jobs:
   lint:
     name: Lint (clippy)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -51,6 +54,8 @@ jobs:
     steps:
       - name: Code checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain (stable)
         uses: dtolnay/rust-toolchain@stable
@@ -60,6 +65,12 @@ jobs:
 
       - name: Clippy (all crates)
         run: cargo clippy --locked --target=${{ matrix.platform.target }} --workspace --all-targets -- -D warnings
+
+      - name: Test offset bounds
+        run: cargo test --locked --target=${{ matrix.platform.target }} --doc common::is_offset_safe
+
+      - name: Test ROMFS extraction
+        run: cargo test --locked --target=${{ matrix.platform.target }} --test romfs
 
       - name: Check build did not modify any files
         run: test -z "$(git status --porcelain)"
